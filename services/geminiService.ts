@@ -92,9 +92,10 @@ export class GeminiService {
       if (!cleanText) return null;
 
       // PRONUNCIATION FIX:
-      // Always replace "Lohave" with "लोहवे" for correct Hindi pronunciation by the model.
-      // Case insensitive replacement.
-      cleanText = cleanText.replace(/Lohave/gi, "लोहवे");
+      // Replace "Lohave" with "लोहवे" for correct Hindi pronunciation by the model.
+      // This ensures the Audio model reads it as a Hindi surname, not English.
+      cleanText = cleanText.replace(/Chandan Lohave/gi, "Chandan लोहवे");
+      cleanText = cleanText.replace(/\bLohave\b/gi, "लोहवे");
 
       const response = await this.client.models.generateContent({
         model: "gemini-2.5-flash-preview-tts",
