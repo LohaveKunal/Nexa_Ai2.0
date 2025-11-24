@@ -56,6 +56,11 @@ export const useSpeechRecognition = () => {
       recognitionInstance.onresult = (event: SpeechRecognitionEvent) => {
         const result = event.results[0][0].transcript;
         setTranscript(result);
+        
+        // OPTIMIZATION: If result is final, stop immediately to avoid waiting for silence timeout
+        if (event.results[0].isFinal) {
+            recognitionInstance.stop();
+        }
       };
 
       setRecognition(recognitionInstance);

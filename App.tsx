@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { UserRole, AppSettings, Message, HudState, UserProfile, Theme } from './types';
 import { DEFAULT_SETTINGS } from './constants';
@@ -113,36 +112,41 @@ export default function App() {
   const handleUserMessage = async (text: string) => {
     if (!text.trim() || !userProfile) return;
 
-    // Stop any existing audio (e.g. Intro) if user interrupts or ghost trigger
+    // Stop any existing audio immediately
     audioService.stopAudio();
 
     const userMsg: Message = { id: Date.now().toString(), sender: 'user', text, timestamp: Date.now() };
     setMessages(prev => [...prev, userMsg]);
     setHudStatus('thinking');
 
-    // Get Response from Gemini (Text)
+    // 1. Get Text Response
     const historyText = messages.map(m => `${m.sender}: ${m.text}`);
     const rawResponse = await geminiService.generateResponse(text, historyText, userProfile);
     
-    // Parse Actions (Intents)
+    // 2. Parse Actions (Intents)
     let cleanText = rawResponse;
     const actionMatch = rawResponse.match(/\[\[(.*?):(.*?)\]\]/);
     
     if (actionMatch) {
+        cleanText = rawResponse.replace(/\[\[.*?\]\]/, '').trim();
+    }
+
+    // 3. IMMEDIATE FEEDBACK: Show Text Bubble NOW, don't wait for audio
+    const nexaMsg: Message = { id: (Date.now()+1).toString(), sender: 'nexa', text: cleanText, timestamp: Date.now() };
+    setMessages(prev => [...prev, nexaMsg]);
+    setHudStatus('speaking'); // Start visual speaking indication
+
+    // 4. PARALLEL EXECUTION: Start TTS and Intents simultaneously
+    
+    // Execute Intent if any (Non-blocking)
+    if (actionMatch) {
         const actionType = actionMatch[1];
         const payload = actionMatch[2];
-        cleanText = rawResponse.replace(/\[\[.*?\]\]/, '').trim();
         executeAndroidIntent(actionType, payload);
     }
 
-    // Generate Audio PRE-EMPTIVELY (Before showing bubble)
+    // Generate & Play Audio
     const audio = await geminiService.generateSpeech(cleanText, settings);
-
-    // NOW Show Message Bubble and Play Audio Together
-    setHudStatus('speaking');
-    
-    const nexaMsg: Message = { id: (Date.now()+1).toString(), sender: 'nexa', text: cleanText, timestamp: Date.now() };
-    setMessages(prev => [...prev, nexaMsg]);
 
     if (audio) {
       await audioService.playPCM(audio);

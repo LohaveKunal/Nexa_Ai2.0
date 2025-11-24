@@ -1,4 +1,3 @@
-
 import { GoogleGenAI, Modality } from "@google/genai";
 import { AppSettings, UserProfile } from '../types';
 
@@ -73,9 +72,13 @@ export class GeminiService {
         Nexa:
       `;
 
+      // Enable Google Search for real-time info (Weather, Movies, News)
       const response = await this.client.models.generateContent({
         model,
         contents: systemInstruction,
+        config: {
+          tools: [{ googleSearch: {} }]
+        }
       });
 
       return response.text || "Hmm... systems initializing. Please repeat.";
