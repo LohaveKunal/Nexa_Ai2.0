@@ -1,0 +1,7 @@
+{
+  "name": "NEXA Assistant 2.0",
+  "description": "A futuristic JARVIS-style AI assistant with admin controls, voice interaction, and neon aesthetics.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
